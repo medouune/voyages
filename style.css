@@ -66,9 +66,6 @@ svg.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;strok
 .idees .bande{aspect-ratio:3/4}
 .idees .bande h3{font-size:clamp(38px,10.5vw,46px);line-height:.88}
 .idees .bande p{font-size:15px}
-.faits-deja{padding:0 var(--bord);font-family:var(--titre);font-weight:700;font-size:clamp(34px,9.6vw,60px);line-height:1.02;text-wrap:pretty}
-.faits-deja button,.faits-deja b{font-weight:inherit}
-.refaire{padding:10px var(--bord) 0;color:var(--gris)}
 .pied{padding:44px var(--bord) 20px;color:var(--gris);font-size:15px}
 .pied button{text-decoration:underline;text-underline-offset:3px;padding:10px 0}
 
@@ -106,14 +103,28 @@ section.large{max-width:none;padding-left:0;padding-right:0}
 .large>h2,.large>.sous{padding-left:var(--bord);padding-right:var(--bord)}
 .sous{color:var(--gris);margin-bottom:10px;max-width:60ch}
 
-.jour{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 14px;padding:18px 0;border-top:1px solid var(--trait)}
-.jour:first-child{border-top:0}
+.jour{padding:18px 0;border-top:1px solid var(--trait)}
+h2+.jour{border-top:0}
+div.jour,.jour summary{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 14px}
+.jour summary{list-style:none;cursor:pointer}
+.jour summary::-webkit-details-marker{display:none}
 .jour .num{font:800 48px/.8 var(--titre);color:var(--accent);padding-top:5px}
 .jour .num small{display:block;font:600 15px/1 "Sofia",sans-serif;color:var(--gris);margin-top:9px}
 .jour h3{font:700 19px/1.25 "Sofia",sans-serif;text-wrap:pretty}
 .jour .ou{color:var(--gris);font-size:15px;margin-bottom:2px}
-.jour p.x{margin-top:4px}
-.jour .photo{grid-column:1/-1;margin-top:14px;margin-inline:calc(var(--bord)*-1);width:calc(100% + var(--bord)*2)}
+.jour .x{margin-top:4px}
+.vig{position:relative;float:right;margin:0 0 6px 14px;width:88px;height:88px;border-radius:4px;overflow:hidden;background:var(--c)}
+.vig img{width:100%;height:100%;object-fit:cover}
+.fleche{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:3px;min-height:26px;padding:0 5px 0 7px;border-radius:4px 0 0 0;background:rgba(0,0,0,.66);color:#fff;font-weight:700;font-size:15px;line-height:1}
+.fleche svg{width:18px;height:18px;stroke-width:2.4;transition:transform .2s}
+.jour[open] .fleche svg{transform:rotate(180deg)}
+.volet{margin:16px calc(var(--bord)*-1) 0;animation:deplie .22s ease-out}
+@keyframes deplie{from{opacity:0;transform:translateY(-8px)}}
+.volet h4{font:800 28px/.95 var(--titre);margin:0 0 5px;text-wrap:balance}
+.volet.suite{display:flex;gap:3px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.volet.suite::-webkit-scrollbar{display:none}
+.volet.suite>.lieu{flex:0 0 min(84%,400px);scroll-snap-align:start}
+.volet .lieu a{padding-bottom:4px}
 .photo{display:block;width:100%;position:relative}
 .photo img{width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--voile)}
 .photo:focus-visible{outline-offset:-5px}
@@ -121,8 +132,6 @@ section.large{max-width:none;padding-left:0;padding-right:0}
 .lieux{display:grid;gap:34px;margin-top:14px}
 .lieu .corps{padding:12px var(--bord) 0;max-width:62ch}
 .lieu h3{font-size:34px}
-.lieu .etat{font-size:15px;font-weight:600;color:var(--gris);margin:5px 0 4px}
-.lieu .etat.oui{color:var(--accent)}
 .lieu a,.lien{display:inline-block;margin-right:18px;padding:9px 0;font-weight:600;color:var(--accent);text-underline-offset:4px;text-decoration-thickness:1px}
 .lieu.sans{border-block:1px solid var(--trait);padding:10px 0 14px;margin-inline:var(--bord)}
 .lieu.sans .corps{padding-inline:0}
@@ -226,7 +235,9 @@ textarea{min-height:112px;resize:vertical;line-height:1.45}
   .carte{margin-inline:auto}
   .lieux{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 3px;align-items:start}
   .lieu.sans{margin-top:0!important;border:0;padding-top:0}
-  .jour .photo{margin-inline:0;grid-column:2;width:100%}
+  .volet{margin-inline:72px 0}
+  .volet:not(.suite)>.lieu{max-width:460px}
+  .volet .corps{padding-left:0}
   #feuille{inset:0;margin:auto;height:fit-content;border-radius:12px}
 }
 @media (min-width:1050px){

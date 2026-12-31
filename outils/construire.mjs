@@ -12,17 +12,17 @@ const ici = new URL('..', import.meta.url).pathname, w = {};
 for (const f of ['voyages', 'cartes', 'credits', 'anglais']) vm.runInNewContext(lire(`${appli}/${f}.js`, 'utf8'), { window: w });
 
 /* seuls ces champs sortent */
-const CHAMPS = ['id', 'nom', 'lieux', 'debut', 'fin', 'periode', 'statut', 'tampon', 'c', 't', 'n', 'photo', 'pos', 'intro', 'faits', 'budget', 'jours', 'voir', 'pratique', 'extra', 'refaire'];
+const CHAMPS = ['id', 'nom', 'lieux', 'debut', 'fin', 'periode', 'statut', 'tampon', 'c', 't', 'n', 'photo', 'pos', 'intro', 'faits', 'budget', 'jours', 'voir', 'pratique', 'extra'];
 const choix = (o, l) => Object.fromEntries(l.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
-const voyages = w.VOYAGES.map(v => {
+const voyages = w.VOYAGES.filter(v => v.statut !== 'fait').map(v => {
   const r = choix(v, CHAMPS);
   if (r.budget) r.budget = choix(r.budget, ['montants', 'note']);
-  if (r.jours) r.jours = r.jours.filter(j => !v.fin || !j.d || j.d <= v.fin).map(j => choix(j, ['d', 'lieu', 'r', 't', 'x', 'ph']));
-  if (r.voir) r.voir = r.voir.map(l => choix(l, ['t', 'ph', 'st', 'x', 'q']));
+  if (r.jours) r.jours = r.jours.filter(j => !v.fin || !j.d || j.d <= v.fin).map(j => choix(j, ['d', 'lieu', 'r', 't', 'x', 'l']));
+  if (r.voir) r.voir = r.voir.map(l => choix(l, ['id', 't', 'ph', 'pos', 'x', 'q']));
   return r;
 });
 const seg = vm.runInNewContext('(' + /const SEG = (\{.*?\});/.exec(lire(`${appli}/app.js`, 'utf8'))[1] + ')');
-const photos = new Set(voyages.flatMap(v => [v.photo, ...(v.extra || []), ...[...(v.jours || []), ...(v.voir || [])].map(x => x.ph)]).filter(Boolean));
+const photos = new Set(voyages.flatMap(v => [v.photo, ...(v.extra || []), ...(v.voir || []).map(x => x.ph)]).filter(Boolean));
 const credits = Object.fromEntries([...photos].map(p => { if (!w.CREDITS[p]) throw new Error('Photo sans crédit : ' + p); return [p, w.CREDITS[p].slice(0, 4)]; }));
 
 /* de l'anglais, on ne garde que les textes réellement affichés */

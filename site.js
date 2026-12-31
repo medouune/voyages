@@ -54,12 +54,12 @@ const IC = {
   retour: '<path d="M15 5l-7 7 7 7"/>', menu: '<path d="M5 12h.010M12 12h.010M19 12h.010" stroke-width="3"/>',
   croix: '<path d="M6 6l12 12M18 6 6 18"/>',
   partage: '<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>', image: '<rect x="3" y="4" width="18" height="16" rx="1.500"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="m3 17 5.500-4.500 4 3 3.500-3 5 4"/>',
-  gauche: '<path d="M15 5l-7 7 7 7"/>', droite: '<path d="M9 5l7 7-7 7"/>'
+  bas: '<path d="M5 9l7 7 7-7"/>', gauche: '<path d="M15 5l-7 7 7 7"/>', droite: '<path d="M9 5l7 7-7 7"/>'
 };
 const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 /* ---------- état ---------- */
 let D = { voyages: [], cartes: {}, credits: {}, seg: {}, maj: '' }, CLE = '';
-const S = { an: 0, scroll: {} };
+const S = { an: 0, scroll: {}, jours: new Set() };
 const STATUTS = { reserve: 'Réservé', partiel: 'Réservé en partie', pressenti: 'Pressenti', idee: 'Idée pour plus tard', fait: 'Déjà fait' };
 function voyages() {
   const t = auj();
@@ -100,39 +100,47 @@ function carte(v) {
 }
 
 const compteur = v => { if (!okDate(v.debut)) return ''; const n = ecart(auj(), v.debut); if (n > 1) return L(`dans ${n} jours`, `in ${n} days`); if (n === 1) return L('demain', 'tomorrow'); if (n === 0) return L("c'est aujourd'hui", 'today'); return okDate(v.fin) && v.fin >= auj() ? L('en cours', 'under way') : ''; };const bande = (v, grande, petit) => `<a class="bande${grande ? ' grande' : ''}" href="${esc(lien(v.id))}" data-v="${esc(v.id)}" style="${couleurs(v)}">${img(v.photo, { pos: v.pos, vite: grande, petit })}${['reserve', 'partiel'].includes(v.statut) ? tampon(v) : ''}<div class="txt"><h3>${T(v.nom)}</h3><div class="cote"><p>${T(periode(v))}</p>${grande ? `<p class="dans">${T(compteur(v))}</p>` : ''}</div></div></a>`;
-const boutonLangue = () => `<button class="rond langue" data-a="langue" data-l="${L('en', 'fr')}" lang="${L('en', 'fr')}" aria-label="${L('Switch to English', 'Passer en français')}">${L('EN', 'FR')}</button>`;
+const boutonLangue = () => `<button class="rond langue" data-a="langue" data-l="${L('en', 'fr')}" lang="${langue}" aria-label="${L('FR, passer en anglais', 'EN, switch to French')}">${L('FR', 'EN')}</button>`;
 const boutonPartage = r => `<button class="rond" data-a="partager" data-r="${esc(r)}" aria-label="${L('Partager', 'Share')}">${ic('partage')}</button>`;
 
 /* ---------- pages ---------- */
 function accueil() {
-  const V = voyages(), par = (...s) => V.filter(v => s.includes(v.statut)), res = par('reserve', 'partiel'), pre = par('pressenti'), ide = par('idee'), fai = par('fait');
+  const V = voyages(), par = (...s) => V.filter(v => s.includes(v.statut)), res = par('reserve', 'partiel'), pre = par('pressenti'), ide = par('idee');
   let h = `<header class="tete"><h1>Mes voyages</h1>${boutonPartage('')}${boutonLangue()}<button class="rond" data-a="menu" aria-label="Menu">${ic('menu')}</button></header>`;
   if (res.length) h += `<div class="bandes a-deux">${res.map((v, i) => bande(v, !i)).join('')}</div>`;
   if (pre.length) h += `<div class="titre-liste"><h2>Pressentis</h2></div><div class="bandes">${pre.map(v => bande(v)).join('')}</div>`;
   if (ide.length) h += `<div class="titre-liste"><h2>Pour plus tard</h2></div><div class="idees" tabindex="0" aria-label="Idées de voyages">${ide.map(v => bande(v, 0, 1)).join('')}</div>`;
-  if (fai.length) h += `<div class="titre-liste"><h2>Déjà faits</h2></div><p class="faits-deja">${fai.map((v, i) => `<span style="white-space:nowrap">${v.photo ? `<button data-a="aller" data-r="${esc(v.id)}">${T(v.nom)}</button>` : `<b>${T(v.nom)}</b>`}${i < fai.length - 1 ? ',' : ''}</span>`).join(' ')}</p>${fai.some(v => v.refaire) ? `<p class="refaire">${T(L('À refaire : ', 'Would go again: '))}${fai.filter(v => v.refaire).map(v => T(tr(v.nom))).join(', ').replace(/, ([^,]*)$/, L(' et $1', ' and $1'))}.</p>` : ''}`;
   return h + `<div class="pied"><p>${T(L('Mis à jour le ', 'Updated on ') + date(D.maj, 1))}</p><button data-a="credits">Crédits photos</button></div>`;
 }
 
 const lienCarte = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 const legende = p => D.credits[p]?.[0] || '';
 const agrandir = p => T(L('Agrandir la photo : ', 'Enlarge photo: ') + tr(legende(p)));
-const vuePhoto = p => src(p) ? `<button class="photo" data-a="voir-photo" data-p="${esc(p)}" aria-label="${agrandir(p)}">${img(p, { alt: legende(p) })}</button>` : '';
+const vuePhoto = (p, pos) => src(p) ? `<button class="photo" data-a="voir-photo" data-p="${esc(p)}" aria-label="${agrandir(p)}">${img(p, { alt: legende(p), pos })}</button>` : '';
 
 function message(v) {
   const q = okDate(v.debut) && okDate(v.fin) ? periode(v) : '';
   return typo(L(`Salut ! Ton voyage « ${v.nom} »${q ? `, du ${q},` : ''} me tente. On en parle ?`, `Hi! I'm interested in your ${tr(v.nom)} trip${q ? `, ${q}` : ''}. Can we talk about it?`));
 }
 
+/* un jour qui a des lieux se déplie ; il reste ouvert quand la page se redessine */
+const lieuxDuJour = (v, j) => (j.l || []).map(x => v.voir.find(l => l.id && l.id === x)).filter(Boolean);
+const horsJours = v => { const s = new Set(v.jours.flatMap(j => j.l || [])); return v.voir.filter(l => !l.id || !s.has(l.id)); };
+const ficheLieu = (l, h) => `<div class="lieu${src(l.ph) ? '' : ' sans'}">${vuePhoto(l.ph, l.pos)}<div class="corps"><${h}>${T(l.t)}</${h}><p>${T(l.x)}</p>${l.q ? `<a href="${esc(lienCarte(l.q))}" target="_blank" rel="noopener">Voir sur la carte</a>` : ''}</div></div>`;
+function vueJour(v, j, i) {
+  const d = okDate(j.d) ? jd(j.d) : null, lx = lieuxDuJour(v, j), une = lx.find(l => src(l.ph)), k = v.id + '/' + (j.d || i);
+  const tete = `<div class="num">${d ? d.getDate() : i + 1}<small>${d ? JOURS[d.getDay()] : 'jour'}</small></div>`, dire = `<p class="ou">${T([tr(j.lieu), j.lieu && j.r ? tr(j.r).charAt(0).toLowerCase() + tr(j.r).slice(1) : tr(j.r)].filter(Boolean).join(', '))}</p><h3>${T(j.t)}</h3>${j.x ? `<p class="x">${T(j.x)}</p>` : ''}`;
+  if (!lx.length) return `<div class="jour">${tete}<div>${dire}</div></div>`;
+  return `<details class="jour" data-j="${esc(k)}"${S.jours.has(k) ? ' open' : ''}><summary>${tete}<div><span class="vig">${une ? img(une.ph, { petit: 1, pos: une.pos }) : ''}<span class="fleche">${lx.length > 1 ? lx.length : ''}${ic('bas')}</span></span>${dire}</div></summary><div class="volet${lx.length > 1 ? ' suite' : ''}">${lx.map(l => ficheLieu(l, 'h4')).join('')}</div></details>`;
+}
+
 function pageVoyage(v) {
   const c = carte(v), provis = ['pressenti', 'idee'].includes(v.statut);
   let h = `<article style="${couleurs(v)}"><header class="une">${img(v.photo, { pos: v.pos, vite: 1, alt: legende(v.photo) })}<div class="haut"><a class="rond" href="${esc(lien())}" aria-label="Tous les voyages">${ic('retour')}</a><div class="droite">${boutonPartage(v.id)}${boutonLangue()}</div></div>${['reserve', 'fait', 'partiel'].includes(v.statut) ? tampon(v) : ''}<div class="txt"><h1>${T(v.nom)}</h1><p>${T(periode(v))}${v.lieux ? `<br>${T(v.lieux)}` : ''}</p></div></header>`;
   h += `<div class="pleine"><div class="${c ? 'haut-voyage' : ''}"><div>${v.intro ? `<p class="intro">${T(v.intro)}</p>` : ''}${v.faits.length ? `<dl>${v.faits.map(([a, b]) => `<div><dt>${T(a)}</dt><dd>${T(b)}</dd></div>`).join('')}</dl>` : ''}</div>${c}</div></div>`;
-  if (v.jours.length) h += `<section class="bloc"><h2>${provis ? 'Programme provisoire' : v.statut === 'partiel' ? 'Programme prévu' : 'Le programme'}</h2>${v.jours.map((j, i) => { const d = okDate(j.d) ? jd(j.d) : null; return `<div class="jour"><div class="num">${d ? d.getDate() : i + 1}<small>${d ? JOURS[d.getDay()] : 'jour'}</small></div><div><p class="ou">${T([tr(j.lieu), j.lieu && j.r ? tr(j.r).charAt(0).toLowerCase() + tr(j.r).slice(1) : tr(j.r)].filter(Boolean).join(', '))}</p><h3>${T(j.t)}</h3>${j.x ? `<p class="x">${T(j.x)}</p>` : ''}</div>${vuePhoto(j.ph)}</div>`; }).join('')}</section>`;
-  if (v.voir.length) {
-    const etat = { prevu: 'Prévu', option: provis || !v.voir.some(l => l.st === 'prevu') ? 'À voir' : 'Si on a le temps' };
-    h += `<section class="bloc large"><h2>À voir, à faire</h2><div class="lieux">${v.voir.map(l => `<div class="lieu${src(l.ph) ? '' : ' sans'}">${vuePhoto(l.ph)}<div class="corps"><h3>${T(l.t)}</h3><p class="etat${l.st === 'prevu' ? ' oui' : ''}">${etat[l.st] || etat.option}</p><p>${T(l.x)}</p>${l.q ? `<a href="${esc(lienCarte(l.q))}" target="_blank" rel="noopener">Voir sur la carte</a>` : ''}</div></div>`).join('')}</div></section>`;
-  }
+  if (v.jours.length) h += `<section class="bloc"><h2>${provis ? 'Programme provisoire' : v.statut === 'partiel' ? 'Programme prévu' : 'Le programme'}</h2>${v.jours.map((j, i) => vueJour(v, j, i)).join('')}</section>`;
+  const reste = horsJours(v);
+  if (reste.length) h += `<section class="bloc large"><h2>${v.jours.length ? 'Si on a le temps' : 'À voir, à faire'}</h2><div class="lieux">${reste.map(l => ficheLieu(l, 'h3')).join('')}</div></section>`;
   const extra = (v.extra || []).filter(p => src(p));
   if (extra.length) h += `<section class="bloc large"><h2>Autres photos</h2><div class="galerie" tabindex="0" aria-label="Photos">${extra.map(p => `<button data-a="voir-photo" data-p="${esc(p)}" aria-label="${agrandir(p)}">${img(p, { alt: legende(p), petit: 1 })}</button>`).join('')}</div></section>`;
   const b = (v.budget?.montants || []).map(Number).filter(n => n > 0);
@@ -271,6 +279,7 @@ document.addEventListener('submit', async e => {
   if (!d) return non(L("Ce lien n'est plus valable. Demande-moi le nouveau.", 'This link no longer works. Ask me for the new one.'));
   const h = '#' + (t.includes('#') ? t.split('#').pop() : t); if (location.hash === h) demarrer(); else location.hash = h;
 });
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details.jour')) S.jours[d.open ? 'add' : 'delete'](d.dataset.j); }, true);
 addEventListener('hashchange', () => CLE ? naviguer() : demarrer());
 demarrer();
 })();
